@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "UPI Mesh Pro",
+    "_postman_id": "upi-mesh-pro-collection",
+    "description": "Offline-first UPI payment infrastructure — sample requests for every endpoint",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "jwt",     "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth — Login (admin/admin123)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}" }
+      }
+    },
+    {
+      "name": "Demo — Inject payment",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/demo/send",
+        "body": { "mode": "raw", "raw": "{\n  \"senderVpa\": \"alice@upimesh\",\n  \"receiverVpa\": \"bob@upimesh\",\n  \"amount\": 500,\n  \"pin\": \"1234\",\n  \"note\": \"Chai money\",\n  \"ttl\": 6,\n  \"senderDeviceId\": \"phone-alice\"\n}" }
+      }
+    },
+    {
+      "name": "Mesh — Gossip round",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/mesh/gossip" }
+    },
+    {
+      "name": "Mesh — Flush bridges",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/mesh/flush" }
+    },
+    {
+      "name": "Mesh — State snapshot",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/mesh/state" }
+    },
+    {
+      "name": "Mesh — Best route from phone-alice",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/mesh/route/phone-alice" }
+    },
+    {
+      "name": "Bridge — Direct ingest (production endpoint)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Bridge-Node-Id", "value": "phone-bridge-1" },
+          { "key": "X-Hop-Count", "value": "3" }
+        ],
+        "url": "{{baseUrl}}/api/v1/bridge/ingest",
+        "body": { "mode": "raw", "raw": "{\n  \"packetId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ttl\": 2,\n  \"createdAt\": 1730000000000,\n  \"ciphertext\": \"<base64-from-server-key-encrypt-flow>\"\n}" }
+      }
+    },
+    { "name": "Dashboard — Accounts",     "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/accounts" } },
+    { "name": "Dashboard — Transactions", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/transactions" } },
+    { "name": "Dashboard — Devices",      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/devices" } },
+    { "name": "Dashboard — Fraud events", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/fraud" } },
+    { "name": "Dashboard — Retry queue",  "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/retry" } },
+    { "name": "Dashboard — Analytics",    "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/dashboard/analytics" } }
+  ]
+}

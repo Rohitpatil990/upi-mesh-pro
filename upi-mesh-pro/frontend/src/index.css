@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body { height: 100%; background: #0b1020; }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #0b1020; }
+  ::-webkit-scrollbar-thumb { background: #232a4d; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2d3666; }
+}
+
+@layer components {
+  .card {
+    @apply bg-panel border border-line rounded-xl p-5 transition-all duration-200;
+  }
+  .card-hover:hover { @apply border-accent shadow-glow; }
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium text-sm transition-all;
+  }
+  .btn-primary {
+    @apply bg-gradient-to-r from-accent to-accent2 text-white hover:shadow-glow;
+  }
+  .btn-ghost {
+    @apply bg-line text-white hover:bg-[#2d3666] border border-line;
+  }
+  .pill {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+  .pill-success { @apply bg-success/15 text-success border border-success/30; }
+  .pill-warn    { @apply bg-warning/15 text-warning border border-warning/30; }
+  .pill-danger  { @apply bg-danger/15 text-danger border border-danger/30; }
+  .pill-info    { @apply bg-accent/15 text-accent border border-accent/30; }
+  .pill-muted   { @apply bg-line text-muted border border-line; }
+  .stat-num {
+    @apply text-3xl font-bold tracking-tight;
+  }
+  .label {
+    @apply text-xs uppercase tracking-wider text-muted font-semibold;
+  }
+}

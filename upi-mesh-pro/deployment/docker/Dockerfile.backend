@@ -1,0 +1,23 @@
+# ============================================================
+#  UPI Mesh Pro — Backend (Spring Boot)
+#  Multi-stage build for minimal image
+# ============================================================
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /workspace
+COPY backend/pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY backend/src ./src
+RUN mvn -B -q -DskipTests package
+
+# ---- Runtime ----
+FROM eclipse-temurin:17-jre-jammy AS runtime
+RUN useradd -ms /bin/bash upi
+WORKDIR /opt/app
+COPY --from=build /workspace/target/upi-mesh-pro-1.0.0.jar app.jar
+RUN chown -R upi:upi /opt/app
+USER upi
+EXPOSE 8080
+ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
+HEALTHCHECK --interval=15s --timeout=4s --start-period=30s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://localhost:8080/actuator/health || exit 1
+ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar /opt/app/app.jar"]
