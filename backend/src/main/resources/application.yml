@@ -1,0 +1,163 @@
+# ===================================================================
+#  UPI Mesh Pro — Application Configuration
+# ===================================================================
+server:
+  port: 8080
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript
+  error:
+    include-message: always
+    include-binding-errors: always
+
+spring:
+  application:
+    name: upi-mesh-pro
+
+  # ---- Default (dev) datasource: H2 in-memory, zero setup ----
+  datasource:
+    url: jdbc:h2:mem:upimesh;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+  mvc:
+    async:
+      request-timeout: 30000
+
+# ---- Actuator / Observability ----
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+# ---- OpenAPI / Swagger ----
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+  api-docs:
+    path: /v3/api-docs
+
+# ---- UPI Mesh — Domain Configuration ----
+upi:
+  mesh:
+    # How long a packet hash is remembered to prevent duplicate settlement
+    idempotency-ttl-seconds: 86400
+    # Packets older than this (relative to signedAt) are rejected as replays
+    packet-max-age-seconds: 86400
+    # Default TTL applied when sender's phone injects a packet
+    default-ttl: 6
+    # Tolerance for clock skew when validating future-dated packets
+    clock-skew-tolerance-seconds: 300
+    # Allowed bridge-node clock-skew tolerance for delivery acks
+    ack-timeout-seconds: 30
+
+  fraud:
+    # Detect velocity attacks: more than N transactions per sender per window
+    velocity-window-seconds: 60
+    velocity-threshold: 5
+    # Auto-block a device if its trust score drops below this
+    auto-block-threshold: 30
+    # Default trust score for a newly discovered device
+    default-trust-score: 100
+    # Risk score that flags a transaction for manual review
+    high-risk-threshold: 70
+
+  retry:
+    # Maximum retry attempts before marking a packet permanently failed
+    max-attempts: 5
+    # Base delay for exponential backoff (milliseconds)
+    base-delay-ms: 1000
+    # Maximum capped delay (milliseconds)
+    max-delay-ms: 60000
+    # Jitter factor (0.0 - 1.0) to avoid thundering herd
+    jitter-factor: 0.3
+
+  routing:
+    # Routing strategy: DIJKSTRA | BFS | RELIABILITY_FIRST
+    strategy: DIJKSTRA
+    # How heavily to weight node reliability vs. hop count (0.0 - 1.0)
+    reliability-weight: 0.6
+
+  security:
+    jwt:
+      secret: ${JWT_SECRET:CHANGE_ME_PRODUCTION_USE_KMS_OR_VAULT_minimum_256_bits_for_HS256_algorithm}
+      expiration-ms: 3600000   # 1 hour
+      refresh-expiration-ms: 86400000   # 24 hours
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:5173
+
+logging:
+  level:
+    com.upimesh: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# ===================================================================
+#  Profile: prod  — PostgreSQL + production hardening
+# ===================================================================
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/upimesh}
+    username: ${DB_USERNAME:upimesh}
+    password: ${DB_PASSWORD:upimesh}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  h2:
+    console:
+      enabled: false
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
